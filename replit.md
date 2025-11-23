@@ -4,11 +4,12 @@
 A desktop application that floats over all other applications, providing AI-powered code suggestions and web search capabilities powered by OpenAI.
 
 ## Features
-- **Always-on-top floating window**: Stays visible over all applications
+- **Always-on-top floating window**: Compact overlay at 30% screen size, stays visible over all applications
 - **Code Suggestions**: AI-powered code suggestions and code review
 - **Web Search**: Integrated web search with AI-powered answers
 - **Encrypted API Key Storage**: API keys encrypted with AES-256-CBC before storage
 - **Modern UI**: Clean, dark-themed interface with tabbed navigation
+- **Responsive sizing**: Automatically adjusts to 30% of your screen dimensions
 
 ## Project Structure
 - `main.js` - Electron main process with IPC handlers

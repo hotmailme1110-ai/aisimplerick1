@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, screen } = require('electron');
 const path = require('path');
 const Store = require('electron-store');
 const OpenAI = require('openai');
@@ -65,9 +65,17 @@ migrateOldApiKey();
 let mainWindow;
 
 function createWindow() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+  
+  const windowWidth = Math.floor(screenWidth * 0.3);
+  const windowHeight = Math.floor(screenHeight * 0.3);
+  
   mainWindow = new BrowserWindow({
-    width: 400,
-    height: 600,
+    width: windowWidth,
+    height: windowHeight,
+    minWidth: 300,
+    minHeight: 400,
     alwaysOnTop: true,
     frame: false,
     transparent: false,
