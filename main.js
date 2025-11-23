@@ -3,8 +3,64 @@ const path = require('path');
 const Store = require('electron-store');
 const OpenAI = require('openai');
 const axios = require('axios');
+const crypto = require('crypto');
+const os = require('os');
 
 const store = new Store();
+const encryptionKeyStore = new Store({ name: 'encryption-key' });
+
+const algorithm = 'aes-256-cbc';
+
+function getOrCreateEncryptionKey() {
+  let key = encryptionKeyStore.get('master-key');
+  if (!key) {
+    key = crypto.randomBytes(32).toString('hex');
+    encryptionKeyStore.set('master-key', key);
+  }
+  return Buffer.from(key, 'hex');
+}
+
+const secretKey = getOrCreateEncryptionKey();
+
+function encrypt(text) {
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv(algorithm, secretKey, iv);
+  const encrypted = Buffer.concat([cipher.update(text), cipher.final()]);
+  return iv.toString('hex') + ':' + encrypted.toString('hex');
+}
+
+function decrypt(text) {
+  if (!text) return '';
+  const parts = text.split(':');
+  if (parts.length !== 2) return '';
+  try {
+    const iv = Buffer.from(parts[0], 'hex');
+    const encryptedText = Buffer.from(parts[1], 'hex');
+    const decipher = crypto.createDecipheriv(algorithm, secretKey, iv);
+    const decrypted = Buffer.concat([decipher.update(encryptedText), decipher.final()]);
+    return decrypted.toString();
+  } catch (error) {
+    return '';
+  }
+}
+
+function migrateOldApiKey() {
+  const oldKey = store.get('openai-api-key');
+  if (oldKey) {
+    try {
+      const encrypted = encrypt(oldKey);
+      store.set('openai-api-key-encrypted', encrypted);
+      store.delete('openai-api-key');
+    } catch (error) {
+      console.error('Failed to migrate old API key:', error);
+    }
+  }
+}
+
+app.commandLine.appendSwitch('no-sandbox');
+app.commandLine.appendSwitch('disable-gpu-sandbox');
+
+migrateOldApiKey();
 
 let mainWindow;
 
@@ -44,19 +100,39 @@ app.on('activate', function () {
 });
 
 ipcMain.handle('get-api-key', async () => {
-  return store.get('openai-api-key', '');
+  const encryptedKey = store.get('openai-api-key-encrypted', '');
+  if (!encryptedKey) return '';
+  try {
+    return decrypt(encryptedKey);
+  } catch (error) {
+    return '';
+  }
 });
 
 ipcMain.handle('set-api-key', async (event, apiKey) => {
-  store.set('openai-api-key', apiKey);
-  return { success: true };
+  try {
+    const encrypted = encrypt(apiKey);
+    store.set('openai-api-key-encrypted', encrypted);
+    store.delete('openai-api-key');
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
 });
 
 ipcMain.handle('get-code-suggestion', async (event, prompt) => {
   try {
-    const apiKey = store.get('openai-api-key');
+    let apiKey = process.env.OPENAI_API_KEY;
+    
     if (!apiKey) {
-      return { error: 'API key not set. Please configure in settings.' };
+      const encryptedKey = store.get('openai-api-key-encrypted', '');
+      if (!encryptedKey) {
+        return { error: 'API key not set. Please configure in settings or set OPENAI_API_KEY environment variable.' };
+      }
+      apiKey = decrypt(encryptedKey);
+      if (!apiKey) {
+        return { error: 'Failed to decrypt API key. Please re-enter in settings.' };
+      }
     }
 
     const openai = new OpenAI({ apiKey });
@@ -90,9 +166,17 @@ ipcMain.handle('get-code-suggestion', async (event, prompt) => {
 
 ipcMain.handle('web-search', async (event, query) => {
   try {
-    const apiKey = store.get('openai-api-key');
+    let apiKey = process.env.OPENAI_API_KEY;
+    
     if (!apiKey) {
-      return { error: 'API key not set. Please configure in settings.' };
+      const encryptedKey = store.get('openai-api-key-encrypted', '');
+      if (!encryptedKey) {
+        return { error: 'API key not set. Please configure in settings or set OPENAI_API_KEY environment variable.' };
+      }
+      apiKey = decrypt(encryptedKey);
+      if (!apiKey) {
+        return { error: 'Failed to decrypt API key. Please re-enter in settings.' };
+      }
     }
 
     const openai = new OpenAI({ apiKey });

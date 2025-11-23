@@ -5,3 +5,27 @@ integrations = ["javascript_openai:1.0.0"]
 
 [nix]
 channel = "stable-25_05"
+packages = ["gtk3", "xorg.libXScrnSaver", "xorg.libXtst", "nss", "at-spi2-atk", "cups", "xorg.libXrandr", "mesa", "xorg.libxcb", "xorg.libX11", "xorg.libXcomposite", "xorg.libXdamage", "xorg.libXext", "xorg.libXfixes", "alsa-lib", "pango", "cairo", "glib", "dbus", "libdrm", "libgbm", "libxkbcommon"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "AI Assistant"
+
+[[workflows.workflow]]
+name = "AI Assistant"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm start"
+
+[workflows.workflow.metadata]
+outputType = "vnc"

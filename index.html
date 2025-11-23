@@ -54,10 +54,13 @@
       <div id="settings-tab" class="tab-content">
         <div class="settings-section">
           <h3>OpenAI API Configuration</h3>
-          <label for="api-key-input">API Key:</label>
+          <p class="settings-note" style="margin-bottom: 10px; color: #f9e2af;">
+            <strong>Recommended:</strong> Set OPENAI_API_KEY environment variable for secure usage.
+          </p>
+          <label for="api-key-input">API Key (Convenience Storage):</label>
           <input type="password" id="api-key-input" placeholder="sk-...">
           <button id="save-api-key-btn" class="action-btn">Save API Key</button>
-          <p class="settings-note">Your API key is stored securely on your device.</p>
+          <p class="settings-note">Keys are encrypted but stored locally. This is for development convenience only, not production security.</p>
         </div>
       </div>
     </div>
