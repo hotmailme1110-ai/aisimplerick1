@@ -28,4 +28,8 @@ task = "shell.exec"
 args = "npm start"
 
 [workflows.workflow.metadata]
-outputType = "vnc"
+outputType = "console"
+
+[[ports]]
+localPort = 8081
+externalPort = 80

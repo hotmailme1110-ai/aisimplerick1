@@ -9,3 +9,12 @@ build/
 .env
 .env.local
 package-lock.json
+.expo/
+.expo-shared/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+web-build/
